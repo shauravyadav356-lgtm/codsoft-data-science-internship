@@ -1,0 +1,103 @@
+```python
+# Titanic Survival Prediction
+# CodSoft Data Science Internship
+
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+from sklearn.metrics import classification_report
+from sklearn.metrics import confusion_matrix
+
+# Load Dataset
+data = pd.read_csv("data/train.csv")
+
+print("Dataset Loaded Successfully!")
+print(data.head())
+
+# Select Features
+features = [
+    "Pclass",
+    "Sex",
+    "Age",
+    "SibSp",
+    "Parch",
+    "Fare",
+    "Embarked"
+]
+
+X = data[features]
+y = data["Survived"]
+
+# Handle Missing Values
+X = X.copy()
+
+for col in ["Age", "Fare"]:
+    X[col] = X[col].fillna(X[col].median())
+
+for col in ["Sex", "Embarked"]:
+    X[col] = X[col].fillna(X[col].mode()[0])
+
+# Convert categorical data into numbers
+X = pd.get_dummies(X, columns=["Sex", "Embarked"], drop_first=True)
+
+# Split Dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y
+)
+
+# Create Model
+model = RandomForestClassifier(
+    n_estimators=200,
+    random_state=42,
+    class_weight="balanced"
+)
+
+# Train Model
+model.fit(X_train, y_train)
+
+# Make Predictions
+predictions = model.predict(X_test)
+
+# Calculate Accuracy
+accuracy = accuracy_score(y_test, predictions)
+
+print("\nTitanic Survival Prediction Results")
+print("-----------------------------------")
+
+print("Model Accuracy:", accuracy * 100, "%")
+
+print("\nClassification Report:")
+print(classification_report(y_test, predictions))
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, predictions))
+
+# Example Prediction
+sample = pd.DataFrame([{
+    "Pclass": 3,
+    "Age": 22,
+    "SibSp": 1,
+    "Parch": 0,
+    "Fare": 7.25,
+    "Sex_male": 1,
+    "Embarked_Q": 0,
+    "Embarked_S": 1
+}])
+
+sample = sample.reindex(columns=X_train.columns, fill_value=0)
+
+prediction = model.predict(sample)
+
+if prediction[0] == 1:
+    print("\nPassenger may have survived!")
+else:
+    print("\nPassenger may not have survived.")
+
+print("\nProject Completed Successfully!")
+```
